@@ -3,11 +3,13 @@
 // ==================== ESTADO GLOBAL ====================
 var AppState = window.AppState = window.AppState || {
     productos: [],
+    indicePorCodigo: new Map(),
     listaCanjes: [],
     datosLote: [],
     itemCounter: 0,
     dataTable: null,
     archivoActual: null,
+    fechaArchivoInfo: null,
     productoActual: null,
     indexSeleccionado: -1,
     ultimoIndexInsertado: 0
@@ -38,6 +40,18 @@ function mostrarAlerta(mensaje, tipo) {
     });
 }
 
+function quitarTildes(texto) {
+    return (texto || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+function normalizarClaveColumna(clave) {
+    return quitarTildes(clave)
+        .toLowerCase()
+        .replace(/[._-]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
 function calcularUrgente(fechaMmAaaa, estado) {
     if (!fechaMmAaaa || !/^\d{2}\/\d{4}$/.test(fechaMmAaaa) || !estado) return "";
 
@@ -46,12 +60,13 @@ function calcularUrgente(fechaMmAaaa, estado) {
         const fecha = new Date(parseInt(anio), parseInt(mes) - 1, 1);
 
         const mesesRestar = {
-            'POLÍTICA REGULAR': 4,
-            'NO TIENE POLÍTICA': 1,
-            'POLÍTICA EXCEPCIONAL': 1
+            'POLITICA REGULAR': 4,
+            'NO TIENE POLITICA': 1,
+            'POLITICA EXCEPCIONAL': 1
         };
 
-        const meses = mesesRestar[estado.trim().toUpperCase()] || 0;
+        const estadoNormalizado = quitarTildes(estado).trim().toUpperCase();
+        const meses = mesesRestar[estadoNormalizado] || 0;
         if (meses === 0) return "";
 
         fecha.setMonth(fecha.getMonth() - meses);
@@ -65,12 +80,321 @@ function calcularUrgente(fechaMmAaaa, estado) {
     }
 }
 
-function actualizarCampo(id, valor) {
-    const campo = document.getElementById(id);
-    if (!campo) return;
+// ==================== FECHA DE EXCEL E INDEXEDDB ====================
 
-    campo.value = valor || '';
-    campo.classList.toggle('campo-llenado', valor && valor.trim() !== '');
+const NOMBRES_MESES_ES = [
+    'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+    'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+];
+
+function extraerInfoFechaArchivo(nombreArchivo) {
+    if (!nombreArchivo) return null;
+    const str = nombreArchivo.toString();
+
+    let anio = null;
+    let mes = null;
+    let dia = null;
+
+    // Formato YYYY-MM-DD o YYYY_MM_DD (ej. politica_devolucion_2026-12-28.xlsx)
+    let match = str.match(/(20\d{2})[-_./](\d{1,2})[-_./](\d{1,2})/);
+    if (match) {
+        anio = parseInt(match[1], 10);
+        mes = parseInt(match[2], 10);
+        dia = parseInt(match[3], 10);
+    } else {
+        // Formato DD-MM-YYYY o DD_MM_YYYY
+        match = str.match(/(\d{1,2})[-_./](\d{1,2})[-_./](20\d{2})/);
+        if (match) {
+            dia = parseInt(match[1], 10);
+            mes = parseInt(match[2], 10);
+            anio = parseInt(match[3], 10);
+        }
+    }
+
+    if (!anio || !mes || mes < 1 || mes > 12 || !dia || dia < 1 || dia > 31) {
+        return null;
+    }
+
+    const hoy = new Date();
+    const hoySinHora = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+    const fechaArchivo = new Date(anio, mes - 1, dia);
+    const diasAntiguedad = Math.floor((hoySinHora - fechaArchivo) / 86400000);
+    const esMesAnterior = (anio < hoy.getFullYear()) || (anio === hoy.getFullYear() && mes < (hoy.getMonth() + 1));
+
+    const dd = String(dia).padStart(2, '0');
+    const mm = String(mes).padStart(2, '0');
+
+    return {
+        anio,
+        mes,
+        dia,
+        iso: `${anio}-${mm}-${dd}`,
+        texto: `${dd}/${mm}/${anio}`,
+        etiquetaMes: `${NOMBRES_MESES_ES[mes - 1]} ${anio}`,
+        diasAntiguedad,
+        esMesAnterior
+    };
+}
+
+function actualizarEtiquetaArchivo(nombreArchivo, totalProductos) {
+    const info = extraerInfoFechaArchivo(nombreArchivo);
+    AppState.fechaArchivoInfo = info;
+
+    const labelEl = document.getElementById('labelArchivo');
+    if (labelEl) {
+        if (!nombreArchivo) {
+            labelEl.innerHTML = `<i class="far fa-file-alt text-secondary"></i><span class="modern-file-name">Sin archivo de políticas cargado</span>`;
+        } else {
+            let badgesHtml = '';
+            if (info) {
+                if (info.esMesAnterior) {
+                    badgesHtml += `<span class="modern-file-badge-warn" title="El archivo pertenece a un mes anterior (${info.etiquetaMes}). Se recomienda actualizarlo."><i class="fas fa-exclamation-triangle"></i> Mes anterior: ${info.texto}</span>`;
+                } else {
+                    badgesHtml += `<span class="modern-file-badge-ok" title="Política vigente de ${info.etiquetaMes}"><i class="far fa-check-circle"></i> Vigente: ${info.texto}</span>`;
+                }
+            }
+            if (typeof totalProductos === 'number' && totalProductos > 0) {
+                badgesHtml += `<span class="modern-file-badge-sku">${totalProductos.toLocaleString('es-PE')} SKUs</span>`;
+            }
+            labelEl.innerHTML = `<i class="far fa-file-alt text-secondary"></i><span class="modern-file-name">${nombreArchivo}</span>${badgesHtml}`;
+        }
+    }
+
+    const textBoleta = document.getElementById('textBoletaArchivo');
+    if (textBoleta) {
+        textBoleta.textContent = info ? `${nombreArchivo} (${info.texto})` : (nombreArchivo || 'Sin Excel');
+    }
+}
+
+function verificarDesactualizacionArchivo(info, nombreArchivo) {
+    if (!info || !info.esMesAnterior) return;
+    Swal.fire({
+        icon: 'warning',
+        title: 'Política de un mes anterior',
+        html: `
+            <div style="text-align: left; font-size: 14px;">
+                <p class="mb-2">El archivo <strong>${nombreArchivo}</strong> tiene fecha <strong>${info.texto}</strong> (${info.etiquetaMes}).</p>
+                <p class="mb-0 text-muted">Recuerda cargar el nuevo Excel de política de devolución correspondiente a este mes para trabajar con los datos actualizados.</p>
+            </div>
+        `,
+        confirmButtonText: 'Entendido',
+        confirmButtonColor: '#009739'
+    });
+}
+
+function abrirBaseDatosPoliticas() {
+    return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+            reject(new Error('IndexedDB no disponible'));
+            return;
+        }
+        const request = indexedDB.open('CanjesPoliticasDB', 1);
+        request.onupgradeneeded = function (event) {
+            const db = event.target.result;
+            if (!db.objectStoreNames.contains('politicas')) {
+                db.createObjectStore('politicas', { keyPath: 'id' });
+            }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+
+async function guardarExcelEnIndexedDB(nombreArchivo, productos, fechaInfo) {
+    try {
+        const db = await abrirBaseDatosPoliticas();
+        return await new Promise((resolve, reject) => {
+            const tx = db.transaction('politicas', 'readwrite');
+            const store = tx.objectStore('politicas');
+            store.put({
+                id: 'ultimoExcel',
+                nombreArchivo,
+                productos,
+                fechaInfo: fechaInfo || null,
+                guardadoEn: Date.now()
+            });
+            tx.oncomplete = () => { db.close(); resolve(true); };
+            tx.onerror = () => { db.close(); reject(tx.error); };
+        });
+    } catch (error) {
+        console.warn('No se pudo guardar el Excel en IndexedDB:', error);
+        return false;
+    }
+}
+
+async function cargarExcelDeIndexedDB() {
+    try {
+        const db = await abrirBaseDatosPoliticas();
+        return await new Promise((resolve, reject) => {
+            const tx = db.transaction('politicas', 'readonly');
+            const store = tx.objectStore('politicas');
+            const req = store.get('ultimoExcel');
+            req.onsuccess = () => { db.close(); resolve(req.result || null); };
+            req.onerror = () => { db.close(); reject(req.error); };
+        });
+    } catch (error) {
+        console.warn('No se pudo leer el Excel desde IndexedDB:', error);
+        return null;
+    }
+}
+
+function construirMapaColumnas(filaEjemplo) {
+    const mapaRawPorNormalizado = {};
+    Object.keys(filaEjemplo || {}).forEach(k => {
+        mapaRawPorNormalizado[normalizarClaveColumna(k)] = k;
+    });
+
+    const aliasPorCampo = {
+        'EAN': ['ean', 'codigo ean', 'cod ean', 'codigo de barras', 'cod barras'],
+        'COD SAP': ['cod sap', 'codigo sap', 'sap'],
+        'COD POSU': ['cod posu', 'codigo posu', 'posu', 'sku', 'cod sku', 'codigo sku'],
+        'DESCRIPCION': ['descripcion', 'producto', 'nombre producto', 'nombre'],
+        'COD PROV': ['cod prov', 'codigo prov', 'cod proveedor', 'codigo proveedor'],
+        'PROVEEDOR': ['proveedor', 'nombre proveedor'],
+        'COD LAB': ['cod lab', 'codigo lab', 'cod laboratorio', 'codigo laboratorio'],
+        'LABORATORIO': ['laboratorio', 'lab', 'marca'],
+        'POLITICA': ['politica', 'politica de devolucion', 'estado politica', 'estado'],
+        'CAMBIO_POLITICA': ['cambio', 'cambio politica', 'cambio de politica'],
+        'Condición para Canje Entero': ['condicion para canje entero', 'condicion canje entero', 'condicion canje', 'condicion para canje'],
+        'LIF Condicional': ['lif cond', 'lif condicional', 'procede por lif', 'lif'],
+        'Condición para LIF': ['condicion para lif', 'condicion lif'],
+        'Observación': ['observacion', 'observaciones', 'obs']
+    };
+
+    const mapaFinal = {};
+    Object.keys(aliasPorCampo).forEach(campoInterno => {
+        const alias = aliasPorCampo[campoInterno];
+        let claveEncontrada = null;
+        for (const a of alias) {
+            if (mapaRawPorNormalizado[a]) {
+                claveEncontrada = mapaRawPorNormalizado[a];
+                break;
+            }
+        }
+        mapaFinal[campoInterno] = claveEncontrada;
+    });
+
+    return mapaFinal;
+}
+
+function construirIndiceProductos(productos) {
+    const indice = new Map();
+    if (!Array.isArray(productos)) {
+        AppState.indicePorCodigo = indice;
+        return indice;
+    }
+
+    for (let i = 0; i < productos.length; i++) {
+        const p = productos[i];
+        const posu = limpiarTexto(p['COD POSU']);
+        const ean = limpiarTexto(p['EAN']);
+
+        if (posu) {
+            if (!indice.has(posu)) indice.set(posu, p);
+            const posuSinCeros = posu.replace(/^0+/, '');
+            if (posuSinCeros && !indice.has(posuSinCeros)) indice.set(posuSinCeros, p);
+        }
+        if (ean) {
+            if (!indice.has(ean)) indice.set(ean, p);
+            const eanSinCeros = ean.replace(/^0+/, '');
+            if (eanSinCeros && !indice.has(eanSinCeros)) indice.set(eanSinCeros, p);
+        }
+    }
+
+    AppState.indicePorCodigo = indice;
+    return indice;
+}
+
+function buscarProductoPorCodigo(codigo) {
+    const codLimpio = limpiarTexto(codigo);
+    if (!codLimpio) return null;
+
+    if (AppState.indicePorCodigo && AppState.indicePorCodigo.size > 0) {
+        const directo = AppState.indicePorCodigo.get(codLimpio);
+        if (directo) return directo;
+        const sinCeros = codLimpio.replace(/^0+/, '');
+        if (sinCeros) {
+            const porSinCeros = AppState.indicePorCodigo.get(sinCeros);
+            if (porSinCeros) return porSinCeros;
+        }
+        return null;
+    }
+
+    if (!AppState.productos || AppState.productos.length === 0) return null;
+    return AppState.productos.find(p =>
+        limpiarTexto(p['COD POSU']) === codLimpio || limpiarTexto(p['EAN']) === codLimpio
+    ) || null;
+}
+
+function actualizarContadorItems() {
+    const counterEl = document.getElementById('itemCounter');
+    if (counterEl) {
+        counterEl.innerHTML = `<i class="far fa-calendar-check me-1"></i> Ítems: ${AppState.itemCounter}`;
+    }
+}
+
+function actualizarCampo(id, valor) {
+    const texto = (valor || '').toString().trim();
+    const campo = document.getElementById(id);
+    if (campo) {
+        campo.value = texto;
+        campo.classList.toggle('campo-llenado', texto !== '');
+    }
+
+    if (id === 'labelDescripcion') {
+        const displayDesc = document.getElementById('displayDescripcion');
+        if (displayDesc) {
+            if (texto) {
+                displayDesc.textContent = texto;
+                displayDesc.classList.remove('is-empty');
+            } else {
+                displayDesc.textContent = 'Busca un producto por código POSU, EAN o nombre';
+                displayDesc.classList.add('is-empty');
+            }
+        }
+    } else if (id === 'labelLab') {
+        const displayLab = document.getElementById('displayLab');
+        if (displayLab) {
+            displayLab.textContent = texto;
+            displayLab.classList.toggle('d-none', !texto);
+        }
+    } else if (id === 'labelLif') {
+        const pill = document.getElementById('pillLif');
+        if (pill) {
+            const norm = quitarTildes(texto).toUpperCase();
+            if (!texto) {
+                pill.className = 'modern-pill modern-pill-neutral';
+                pill.innerHTML = `<i class="fas fa-minus-circle"></i><span id="pillLifText">Procede por LIF: —</span>`;
+            } else if (norm === 'NO' || norm.startsWith('NO ')) {
+                pill.className = 'modern-pill modern-pill-danger';
+                pill.innerHTML = `<i class="fas fa-exclamation-circle"></i><span id="pillLifText">Procede por LIF: ${texto}</span>`;
+            } else if (norm === 'SI' || norm.startsWith('SI ')) {
+                pill.className = 'modern-pill modern-pill-success';
+                pill.innerHTML = `<i class="fas fa-check-circle"></i><span id="pillLifText">Procede por LIF: ${texto}</span>`;
+            } else {
+                pill.className = 'modern-pill modern-pill-warning';
+                pill.innerHTML = `<i class="fas fa-info-circle"></i><span id="pillLifText">Procede por LIF: ${texto}</span>`;
+            }
+        }
+    } else if (id === 'labelEstado') {
+        const pill = document.getElementById('pillEstado');
+        if (pill) {
+            const norm = quitarTildes(texto).toUpperCase();
+            if (!texto) {
+                pill.className = 'modern-pill modern-pill-neutral';
+                pill.innerHTML = `<i class="fas fa-tag"></i><span id="pillEstadoText">Estado: —</span>`;
+            } else if (norm.includes('NO TIENE')) {
+                pill.className = 'modern-pill modern-pill-danger';
+                pill.innerHTML = `<i class="fas fa-exclamation-triangle"></i><span id="pillEstadoText">Estado: ${texto}</span>`;
+            } else if (norm.includes('EXCEPCIONAL')) {
+                pill.className = 'modern-pill modern-pill-warning';
+                pill.innerHTML = `<i class="fas fa-exclamation-circle"></i><span id="pillEstadoText">Estado: ${texto}</span>`;
+            } else {
+                pill.className = 'modern-pill modern-pill-success';
+                pill.innerHTML = `<i class="fas fa-check-circle"></i><span id="pillEstadoText">Estado: ${texto}</span>`;
+            }
+        }
+    }
 }
 
 function formatoMmAaaa(input) {
@@ -109,28 +433,41 @@ function cargarDatosLocales() {
         if (counterGuardado) AppState.itemCounter = parseInt(counterGuardado);
         if (ultimoArchivo) {
             AppState.archivoActual = ultimoArchivo;
-            document.getElementById('labelArchivo').textContent = `Archivo cargado: ${ultimoArchivo}`;
-            const textBoleta = document.getElementById('textBoletaArchivo');
-            if (textBoleta) textBoleta.textContent = ultimoArchivo;
+            actualizarEtiquetaArchivo(ultimoArchivo, AppState.productos.length);
         }
 
         if (AppState.itemCounter > 0) {
-            document.getElementById('itemCounter').textContent = `🧮 Ítems: ${AppState.itemCounter}`;
+            actualizarContadorItems();
         }
     } catch (error) {
         console.error('Error cargando datos desde localStorage:', error);
     }
 }
 
-function verificarUltimoArchivo() {
+async function verificarUltimoArchivo() {
+    const registro = await cargarExcelDeIndexedDB();
+    const btnUltimoArchivo = document.getElementById('btnUltimoArchivo');
+
+    if (registro && registro.nombreArchivo && Array.isArray(registro.productos) && registro.productos.length > 0) {
+        const info = extraerInfoFechaArchivo(registro.nombreArchivo);
+        if (btnUltimoArchivo) {
+            const sufijoFecha = info
+                ? (info.esMesAnterior ? ` (⚠️ Mes anterior: ${info.texto})` : ` (${info.texto})`)
+                : '';
+            btnUltimoArchivo.innerHTML = `<i class="fas fa-history me-1"></i> Usar último archivo: ${registro.nombreArchivo}${sufijoFecha}`;
+            btnUltimoArchivo.classList.remove('d-none');
+        }
+        actualizarEtiquetaArchivo(registro.nombreArchivo, registro.productos.length);
+        return true;
+    }
+
     const ultimoArchivo = localStorage.getItem('ultimoArchivo');
     if (ultimoArchivo) {
-        const btnUltimoArchivo = document.getElementById('btnUltimoArchivo');
-        btnUltimoArchivo.textContent = `Usar último archivo: ${ultimoArchivo}`;
-        btnUltimoArchivo.classList.remove('d-none');
-        document.getElementById('labelArchivo').textContent = `Archivo cargado: ${ultimoArchivo}`;
-        const textBoleta = document.getElementById('textBoletaArchivo');
-        if (textBoleta) textBoleta.textContent = ultimoArchivo;
+        if (btnUltimoArchivo) {
+            btnUltimoArchivo.textContent = `Usar último archivo: ${ultimoArchivo}`;
+            btnUltimoArchivo.classList.remove('d-none');
+        }
+        actualizarEtiquetaArchivo(ultimoArchivo);
         return true;
     }
     return false;
@@ -138,23 +475,17 @@ function verificarUltimoArchivo() {
 
 // ==================== PRODUCTOS ====================
 
-function buscarProducto() {
-    const codigo = limpiarTexto(document.getElementById('inputCodigo').value);
-
-    if (!codigo || !AppState.productos || AppState.productos.length === 0) {
-        mostrarAlerta('Ingresa un código válido y asegúrate de haber cargado un archivo de políticas', 'warning');
-        return;
+function ocultarSugerenciasPrincipal() {
+    const panel = document.getElementById('sugerenciasProductoPrincipal');
+    if (panel) {
+        panel.innerHTML = '';
+        panel.classList.add('d-none');
     }
+}
 
-    const producto = AppState.productos.find(p =>
-        limpiarTexto(p['COD POSU']) === codigo || limpiarTexto(p['EAN']) === codigo
-    );
-
-    if (!producto) {
-        mostrarAlerta(`No se encontró el producto con código: ${codigo}`, 'error');
-        limpiarCamposProducto();
-        return;
-    }
+function mostrarProductoEnFormulario(producto) {
+    if (!producto) return;
+    ocultarSugerenciasPrincipal();
 
     actualizarCampo('labelDescripcion', producto['DESCRIPCION']);
     actualizarCampo('labelLab', producto['LABORATORIO']);
@@ -201,34 +532,166 @@ function buscarProducto() {
         labelLote.className = 'mb-0 text-danger fst-italic';
     }
 
-
     const condicionLabel = document.getElementById('labelCondicionPolitica');
     const condicionPanel = document.getElementById('panelCondicionPolitica');
     const alerta = document.getElementById('alertCondicion');
+    const badgeCambio = document.getElementById('badgeCambioPolitica');
+    const filaCondicionCanje = document.getElementById('filaCondicionCanje');
+    const filaCondicionLif = document.getElementById('filaCondicionLif');
+    const chipsCondicionLif = document.getElementById('chipsCondicionLif');
+    const labelCondicionLif = document.getElementById('labelCondicionLif');
+    const filaObservacion = document.getElementById('filaObservacionPolitica');
+    const labelObservacion = document.getElementById('labelObservacionPolitica');
 
     const condicionCanje = (producto['Condición para Canje Entero'] || '').toString().trim();
+    const condicionLif = (producto['Condición para LIF'] || '').toString().trim();
+    const observacion = (producto['Observación'] || '').toString().trim();
+    const cambioRaw = quitarTildes(producto['CAMBIO_POLITICA'] || '').trim().toUpperCase();
+    const huboCambio = cambioRaw === 'SI' || cambioRaw === 'TRUE' || cambioRaw === '1' || (cambioRaw !== '' && cambioRaw !== 'NO' && cambioRaw !== 'FALSE' && cambioRaw !== '0');
 
-    if (condicionLabel && condicionPanel && alerta) {
-        condicionLabel.textContent = condicionCanje;
-        alerta.className = 'alert alert-info fw-bold shadow-sm';
-        condicionPanel.style.display = condicionCanje ? 'block' : 'none';
+    if (badgeCambio) badgeCambio.classList.toggle('d-none', !huboCambio);
+    if (filaCondicionCanje) filaCondicionCanje.classList.toggle('d-none', !condicionCanje);
+    if (condicionLabel) condicionLabel.textContent = condicionCanje;
+
+    if (filaCondicionLif) {
+        if (condicionLif) {
+            const partes = condicionLif.split('|').map(s => s.trim()).filter(Boolean);
+            const chips = [];
+            const notas = [];
+            partes.forEach(p => {
+                if (p.length <= 24) {
+                    chips.push(p);
+                } else {
+                    notas.push(p);
+                }
+            });
+            if (chipsCondicionLif) {
+                chipsCondicionLif.innerHTML = chips.map(c =>
+                    `<span class="modern-attr-chip"><i class="fas fa-pills text-secondary"></i> ${c}</span>`
+                ).join('');
+                chipsCondicionLif.classList.toggle('d-none', chips.length === 0);
+            }
+            if (labelCondicionLif) {
+                labelCondicionLif.textContent = notas.join(' · ');
+                labelCondicionLif.classList.toggle('d-none', notas.length === 0);
+            }
+            filaCondicionLif.classList.remove('d-none');
+        } else {
+            if (chipsCondicionLif) chipsCondicionLif.innerHTML = '';
+            if (labelCondicionLif) labelCondicionLif.textContent = '';
+            filaCondicionLif.classList.add('d-none');
+        }
     }
+
+    if (filaObservacion && labelObservacion) {
+        labelObservacion.textContent = observacion;
+        filaObservacion.classList.toggle('d-none', !observacion);
+    }
+
+    const mostrarPanel = Boolean(condicionCanje || huboCambio || condicionLif || observacion);
+    if (condicionPanel && alerta) {
+        alerta.classList.toggle('is-changed', huboCambio);
+        condicionPanel.style.display = mostrarPanel ? 'block' : 'none';
+    }
+
     AppState.productoActual = producto;
-    document.getElementById('inputFecha').focus();
+    document.getElementById('inputFecha')?.focus();
+}
+
+function buscarProducto() {
+    const entrada = limpiarTexto(document.getElementById('inputCodigo').value);
+
+    if (!entrada || !AppState.productos || AppState.productos.length === 0) {
+        mostrarAlerta('Ingresa un código o nombre válido y asegúrate de haber cargado un archivo de políticas', 'warning');
+        return;
+    }
+
+    let producto = buscarProductoPorCodigo(entrada);
+
+    // Si no coincide por código exacto, intentar búsqueda por nombre/descripción
+    if (!producto && /[A-Z]/.test(entrada)) {
+        const entradaNorm = quitarTildes(entrada);
+        producto = AppState.productos.find(p =>
+            quitarTildes(p['DESCRIPCION'] || '').toUpperCase().includes(entradaNorm)
+        ) || null;
+        if (producto && producto['COD POSU']) {
+            document.getElementById('inputCodigo').value = producto['COD POSU'];
+        }
+    }
+
+    if (!producto) {
+        mostrarAlerta(`No se encontró el producto: ${entrada}`, 'error');
+        limpiarCamposProducto();
+        return;
+    }
+
+    mostrarProductoEnFormulario(producto);
+}
+
+function actualizarSugerenciasProductoPrincipal(terminoRaw) {
+    const panel = document.getElementById('sugerenciasProductoPrincipal');
+    if (!panel) return;
+
+    const termino = quitarTildes(terminoRaw || '').trim().toUpperCase();
+    // Solo desplegar sugerencias cuando hay al menos 3 caracteres y contiene letras (o búsqueda parcial)
+    if (termino.length < 3 || /^\d+$/.test(termino) || !AppState.productos || AppState.productos.length === 0) {
+        ocultarSugerenciasPrincipal();
+        return;
+    }
+
+    const resultados = [];
+    for (let i = 0; i < AppState.productos.length && resultados.length < 8; i++) {
+        const p = AppState.productos[i];
+        const desc = quitarTildes(p['DESCRIPCION'] || '').toUpperCase();
+        const lab = quitarTildes(p['LABORATORIO'] || '').toUpperCase();
+        if (desc.includes(termino) || lab.includes(termino)) {
+            resultados.push(p);
+        }
+    }
+
+    if (resultados.length === 0) {
+        ocultarSugerenciasPrincipal();
+        return;
+    }
+
+    panel.innerHTML = resultados.map((p, idx) => `
+        <button type="button" class="list-group-item list-group-item-action py-2 px-3 text-start" data-sug-idx="${idx}">
+            <div class="fw-bold text-dark small">${p['DESCRIPCION'] || ''}</div>
+            <div class="d-flex justify-content-between text-muted" style="font-size: 0.75rem;">
+                <span>POSU: <strong>${p['COD POSU'] || '-'}</strong> | ${p['LABORATORIO'] || ''}</span>
+                <span class="badge bg-light text-primary border">${p['POLITICA'] || ''}</span>
+            </div>
+        </button>
+    `).join('');
+
+    panel.querySelectorAll('button[data-sug-idx]').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const idx = parseInt(this.dataset.sugIdx, 10);
+            const prod = resultados[idx];
+            if (prod) {
+                const inputCod = document.getElementById('inputCodigo');
+                if (inputCod) inputCod.value = prod['COD POSU'] || prod['EAN'] || '';
+                mostrarProductoEnFormulario(prod);
+            }
+        });
+    });
+
+    panel.classList.remove('d-none');
 }
 
 
 function actualizarEstadoBotonLote(tieneDatos) {
     const btn = document.getElementById('btnToggleLote');
     if (!btn) return;
+    btn.title = 'Verifica productos sin fecha de vencimiento por lote';
     if (tieneDatos) {
         btn.classList.remove('btn-danger');
         btn.classList.add('btn-success');
-        btn.innerHTML = '🟢 Ver información de Lote y Vida Útil (F2) Verifica productos sin fecha vencimiento por lote';
+        btn.innerHTML = '<i class="fas fa-box-open me-1"></i> Información de lote [F2]';
     } else {
         btn.classList.remove('btn-success');
         btn.classList.add('btn-danger');
-        btn.innerHTML = '🔴 Sin información de lote (F2) Verifica productos sin fecha vencimiento por lote';
+        btn.innerHTML = '<i class="fas fa-info-circle me-1"></i> Sin información de lote [F2]';
     }
 }
 
@@ -281,8 +744,15 @@ function limpiarCamposProducto() {
 
     const condicionLabel2 = document.getElementById('labelCondicionPolitica');
     const condicionPanel2 = document.getElementById('panelCondicionPolitica');
+    const badgeCambio2 = document.getElementById('badgeCambioPolitica');
+    const filaCondicionLif2 = document.getElementById('filaCondicionLif');
+    const filaObservacion2 = document.getElementById('filaObservacionPolitica');
     if (condicionLabel2) condicionLabel2.textContent = '';
+    if (badgeCambio2) badgeCambio2.classList.add('d-none');
+    if (filaCondicionLif2) filaCondicionLif2.classList.add('d-none');
+    if (filaObservacion2) filaObservacion2.classList.add('d-none');
     if (condicionPanel2) condicionPanel2.style.display = 'none';
+    ocultarSugerenciasPrincipal();
     AppState.productoActual = null;
 }
 
@@ -356,7 +826,7 @@ function guardarProducto() {
         mostrarAlerta('Producto guardado correctamente', 'success');
     }
 
-    document.getElementById('itemCounter').textContent = `🧮 Ítems: ${AppState.itemCounter}`;
+    actualizarContadorItems();
     actualizarTabla();
     limpiarFormulario();
 
@@ -392,11 +862,15 @@ function actualizarTabla() {
 
     AppState.listaCanjes.forEach((canje, index) => {
         const estado = canje.ESTADO || '';
-        const badgeClass = {
-            'TIENE POLÍTICA': 'badge-tiene',
-            'NO TIENE POLÍTICA': 'badge-no-tiene',
-            'POLÍTICA EXCEPCIONAL': 'badge-excepcional'
-        }[estado] || '';
+        const estadoNorm = quitarTildes(estado).trim().toUpperCase();
+        let badgeClass = '';
+        if (estadoNorm.includes('NO TIENE')) {
+            badgeClass = 'badge-no-tiene';
+        } else if (estadoNorm.includes('EXCEPCIONAL')) {
+            badgeClass = 'badge-excepcional';
+        } else if (estadoNorm.includes('REGULAR') || estadoNorm.includes('TIENE')) {
+            badgeClass = 'badge-tiene';
+        }
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
@@ -422,7 +896,20 @@ function actualizarTabla() {
     });
 
     AppState.dataTable = new DataTable('#productosTable', {
-        language: { url: 'https://cdn.datatables.net/plug-ins/1.13.7/i18n/es-ES.json' },
+        language: {
+            url: 'https://cdn.datatables.net/plug-ins/1.13.7/i18n/es-ES.json',
+            emptyTable: '<div class="modern-empty-state"><i class="fas fa-inbox"></i><div>Ningún dato disponible en esta tabla</div></div>',
+            zeroRecords: '<div class="modern-empty-state"><i class="fas fa-search"></i><div>No se encontraron registros con los filtros aplicados</div></div>',
+            info: 'Mostrando _START_ a _END_ de _TOTAL_ registros',
+            infoEmpty: 'Mostrando 0 de 0 registros',
+            lengthMenu: 'Mostrar _MENU_ registros',
+            search: '',
+            searchPlaceholder: 'Buscar...',
+            paginate: {
+                previous: 'Anterior',
+                next: 'Siguiente'
+            }
+        },
         responsive: true,
         order: []
     });
@@ -465,7 +952,7 @@ function eliminarFila() {
     AppState.indexSeleccionado = -1;
     AppState.itemCounter--;
 
-    document.getElementById('itemCounter').textContent = `🧮 Ítems: ${AppState.itemCounter}`;
+    actualizarContadorItems();
     actualizarTabla();
     deleteModal.hide();
     guardarDatosLocales();
@@ -492,7 +979,7 @@ function eliminarTodo() {
             AppState.listaCanjes = [];
             AppState.itemCounter = 0;
             guardarDatosLocales();
-            document.getElementById('itemCounter').textContent = `🧮 Ítems: 0`;
+            actualizarContadorItems();
             actualizarTabla();
 
             Swal.fire({
@@ -511,11 +998,16 @@ function aplicarFiltros() {
     if (!AppState.dataTable) return;
 
     const filtroEstado = document.getElementById('filtroEstado').value;
+    let patronEstado = '';
+    if (filtroEstado) {
+        const escaped = filtroEstado.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[IÍ]/gi, '[IÍ]');
+        patronEstado = '^' + escaped + '$';
+    }
 
     AppState.dataTable
         .column(1).search(limpiarTexto(document.getElementById('filtroCodigoPosu').value))
         .column(3).search(limpiarTexto(document.getElementById('filtroLaboratorio').value))
-        .column(4).search(filtroEstado ? '^' + filtroEstado + '$' : '', true, false)
+        .column(4).search(patronEstado, true, false)
         .column(5).search(document.getElementById('filtroFecha').value)
         .column(8).search(document.getElementById('filtroUrgente').value)
         .draw();
@@ -599,8 +1091,9 @@ function generarPDF(data, titulo, ordenarAZ = true) {
     );
 
     const nombrePol = AppState.archivoActual ? AppState.archivoActual : 'Sin_Archivo';
+    const sufijoVigencia = AppState.fechaArchivoInfo ? ` (Vigente: ${AppState.fechaArchivoInfo.texto})` : '';
     doc.text(
-        `UTILIZAS EL ARCHIVO: ${nombrePol}`,
+        `UTILIZAS EL ARCHIVO: ${nombrePol}${sufijoVigencia}`,
         pageWidth / 2,
         22,
         { align: 'center' }
@@ -737,14 +1230,14 @@ function generarPDF(data, titulo, ordenarAZ = true) {
 
 function exportarPdfExcepcional() {
     const datos = AppState.listaCanjes.filter(item =>
-        limpiarTexto(item.ESTADO) === 'POLÍTICA EXCEPCIONAL'
+        quitarTildes(limpiarTexto(item.ESTADO)) === 'POLITICA EXCEPCIONAL'
     );
     generarPDF(datos, 'Política Excepcional', true);
 }
 
 function exportarPdfNoTiene() {
     const datos = AppState.listaCanjes.filter(item =>
-        limpiarTexto(item.ESTADO) === 'NO TIENE POLÍTICA'
+        quitarTildes(limpiarTexto(item.ESTADO)) === 'NO TIENE POLITICA'
     );
     generarPDF(datos, 'No Tiene Política', true);
 }
@@ -795,11 +1288,15 @@ function exportarExcel() {
     });
 
     const fechaHoy = new Date().toISOString().slice(0, 10);
+    let nombreArchivoBase = '';
+    if (AppState.archivoActual) {
+        nombreArchivoBase = '_' + AppState.archivoActual.split('.').slice(0, -1).join('_').replace(/ /g, '_');
+    }
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.json_to_sheet(bodyData);
 
     XLSX.utils.book_append_sheet(wb, ws, "Canjes");
-    XLSX.writeFile(wb, `Reporte_Canjes_${fechaHoy}.xlsx`);
+    XLSX.writeFile(wb, `Reporte_Canjes${nombreArchivoBase}_${fechaHoy}.xlsx`);
 }
 
 // ==================== ARCHIVOS ====================
@@ -832,44 +1329,67 @@ function procesarArchivoExcel(file) {
                 }
 
                 const worksheet = workbook.Sheets[hojaValida];
-                const jsonData = XLSX.utils.sheet_to_json(worksheet);
+                const jsonData = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
 
                 if (!jsonData || jsonData.length === 0) {
                     throw new Error(`No se encontraron datos en la hoja "${hojaValida}"`);
                 }
 
+                // Mapeo flexible de columnas (compatible con formato nuevo YYYY-MM-DD y antiguo)
+                const mapaCol = construirMapaColumnas(jsonData[0]);
+                const val = (row, campo) => {
+                    const k = mapaCol[campo];
+                    return k !== null && k !== undefined ? row[k] : '';
+                };
+
                 AppState.productos = jsonData.map(row => ({
-                    'EAN': limpiarTexto(row['EAN']),
-                    'COD SAP': limpiarTexto(row['COD SAP']),
-                    'COD POSU': limpiarTexto(row['COD POSU']),
-                    'DESCRIPCION': row['DESCRIPCION'],
-                    'COD PROV': limpiarTexto(row['COD PROV']),
-                    'PROVEEDOR': row['PROVEEDOR'],
-                    'COD LAB': limpiarTexto(row['COD LAB']),
-                    'LABORATORIO': row['LABORATORIO'],
-                    'POLITICA': row['POLITICA'],
-                    'CAMBIO_POLITICA': row['CAMBIO_POLITICA'],
-                    'Condición para Canje Entero': row['Condición para Canje Entero'],
-                    'LIF Condicional': row['LIF Condicional'],
-                    'Condición para LIF': row['Condición para LIF'],
-                    'Observación': row['Observación']
+                    'EAN': limpiarTexto(val(row, 'EAN')),
+                    'COD SAP': limpiarTexto(val(row, 'COD SAP')),
+                    'COD POSU': limpiarTexto(val(row, 'COD POSU')),
+                    'DESCRIPCION': val(row, 'DESCRIPCION'),
+                    'COD PROV': limpiarTexto(val(row, 'COD PROV')),
+                    'PROVEEDOR': val(row, 'PROVEEDOR'),
+                    'COD LAB': limpiarTexto(val(row, 'COD LAB')),
+                    'LABORATORIO': val(row, 'LABORATORIO'),
+                    'POLITICA': val(row, 'POLITICA'),
+                    'CAMBIO_POLITICA': val(row, 'CAMBIO_POLITICA'),
+                    'Condición para Canje Entero': val(row, 'Condición para Canje Entero'),
+                    'LIF Condicional': val(row, 'LIF Condicional'),
+                    'Condición para LIF': val(row, 'Condición para LIF'),
+                    'Observación': val(row, 'Observación')
                 }));
 
+                // Construir índice O(1) para búsqueda instantánea en ~44,000 SKUs
+                construirIndiceProductos(AppState.productos);
+
                 AppState.archivoActual = file.name;
+                const fechaInfo = extraerInfoFechaArchivo(file.name);
+                actualizarEtiquetaArchivo(file.name, AppState.productos.length);
 
                 const btnUltimoArchivo = document.getElementById('btnUltimoArchivo');
-                btnUltimoArchivo.textContent = `Usar último archivo: ${AppState.archivoActual}`;
-                btnUltimoArchivo.classList.remove('d-none');
-                document.getElementById('labelArchivo').textContent = `Archivo cargado: ${file.name}`;
-                const textBoleta = document.getElementById('textBoletaArchivo');
-                if (textBoleta) textBoleta.textContent = file.name;
+                if (btnUltimoArchivo) {
+                    const sufijoFecha = fechaInfo
+                        ? (fechaInfo.esMesAnterior ? ` (⚠️ Mes anterior: ${fechaInfo.texto})` : ` (${fechaInfo.texto})`)
+                        : '';
+                    btnUltimoArchivo.innerHTML = `<i class="fas fa-history me-1"></i> Usar último archivo: ${AppState.archivoActual}${sufijoFecha}`;
+                    btnUltimoArchivo.classList.remove('d-none');
+                }
                 localStorage.setItem('ultimoArchivo', file.name);
+
+                // Guardar en IndexedDB para no tener que recargar el Excel cada vez
+                guardarExcelEnIndexedDB(file.name, AppState.productos, fechaInfo);
 
                 fileModal.hide();
                 document.getElementById('welcomeScreen').classList.add('d-none');
                 document.getElementById('mainApp').classList.remove('d-none');
                 Swal.close();
-                mostrarAlerta('Archivo cargado correctamente', 'success');
+
+                const msgFecha = fechaInfo ? ` (${fechaInfo.texto})` : '';
+                mostrarAlerta(`Archivo cargado: ${AppState.productos.length.toLocaleString('es-PE')} productos${msgFecha}`, 'success');
+
+                if (fechaInfo && fechaInfo.esMesAnterior) {
+                    verificarDesactualizacionArchivo(fechaInfo, file.name);
+                }
 
             } catch (error) {
                 console.error('Error procesando archivo:', error);
@@ -995,12 +1515,8 @@ function buscarProductoBoleta() {
 
     let producto = null;
 
-    // Buscar en AppState.productos (Excel de políticas cargado)
-    if (AppState.productos && AppState.productos.length > 0) {
-        producto = AppState.productos.find(p =>
-            limpiarTexto(p['COD POSU']) === codigo || limpiarTexto(p['EAN']) === codigo
-        );
-    }
+    // Buscar en AppState.productos usando el índice O(1)
+    producto = buscarProductoPorCodigo(codigo);
 
     if (!producto) {
         Swal.fire({
@@ -2393,11 +2909,42 @@ function inicializarAplicacionCanjes() {
         window.abrirModalExcel();
     });
 
-    document.getElementById('btnUltimoArchivo')?.addEventListener('click', function () {
-        cargarDatosLocales();
-        actualizarTabla();
-        document.getElementById('welcomeScreen')?.classList.add('d-none');
-        document.getElementById('mainApp')?.classList.remove('d-none');
+    document.getElementById('btnUltimoArchivo')?.addEventListener('click', async function () {
+        Swal.fire({
+            title: 'Recuperando último Excel...',
+            text: 'Cargando política guardada',
+            allowOutsideClick: false,
+            didOpen: () => Swal.showLoading()
+        });
+
+        try {
+            cargarDatosLocales();
+            const registro = await cargarExcelDeIndexedDB();
+            if (registro && Array.isArray(registro.productos) && registro.productos.length > 0) {
+                AppState.productos = registro.productos;
+                AppState.archivoActual = registro.nombreArchivo;
+                construirIndiceProductos(AppState.productos);
+                const info = extraerInfoFechaArchivo(registro.nombreArchivo);
+                actualizarEtiquetaArchivo(registro.nombreArchivo, AppState.productos.length);
+                actualizarTabla();
+                document.getElementById('welcomeScreen')?.classList.add('d-none');
+                document.getElementById('mainApp')?.classList.remove('d-none');
+                Swal.close();
+                mostrarAlerta(`Último archivo listo: ${AppState.productos.length.toLocaleString('es-PE')} productos`, 'success');
+                if (info && info.esMesAnterior) {
+                    verificarDesactualizacionArchivo(info, registro.nombreArchivo);
+                }
+            } else {
+                Swal.close();
+                mostrarAlerta('No se encontraron datos guardados. Por favor selecciona tu archivo Excel.', 'warning');
+                window.abrirModalExcel();
+            }
+        } catch (error) {
+            console.error('Error recuperando último archivo:', error);
+            Swal.close();
+            mostrarAlerta('No se pudo recuperar el último archivo. Selecciónalo nuevamente.', 'error');
+            window.abrirModalExcel();
+        }
     });
 
     document.getElementById('btnVolverInicio')?.addEventListener('click', function () {
@@ -2428,14 +2975,42 @@ function inicializarAplicacionCanjes() {
 
     document.getElementById('btnBuscar')?.addEventListener('click', buscarProducto);
 
-    document.getElementById('inputCodigo')?.addEventListener('keypress', function (e) {
-        if (e.key === 'Enter') {
-            buscarProducto();
-            e.preventDefault();
-        }
-    });
+    const inputCodigoPrincipal = document.getElementById('inputCodigo');
+    if (inputCodigoPrincipal) {
+        inputCodigoPrincipal.addEventListener('input', function () {
+            actualizarSugerenciasProductoPrincipal(this.value);
+        });
+        inputCodigoPrincipal.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                buscarProducto();
+                e.preventDefault();
+            }
+        });
+        document.addEventListener('click', function (e) {
+            const panelSug = document.getElementById('sugerenciasProductoPrincipal');
+            if (panelSug && !panelSug.contains(e.target) && e.target !== inputCodigoPrincipal) {
+                ocultarSugerenciasPrincipal();
+            }
+        });
+    }
 
     document.getElementById('btnGuardar')?.addEventListener('click', guardarProducto);
+
+    // === STEPPERS ENTERO (E) Y FRACCIÓN (F) ===
+    const vincularStepper = (btnMenosId, btnMasId, inputId) => {
+        const inputEl = document.getElementById(inputId);
+        if (!inputEl) return;
+        document.getElementById(btnMenosId)?.addEventListener('click', () => {
+            const actual = parseInt(inputEl.value, 10) || 0;
+            inputEl.value = Math.max(0, actual - 1);
+        });
+        document.getElementById(btnMasId)?.addEventListener('click', () => {
+            const actual = parseInt(inputEl.value, 10) || 0;
+            inputEl.value = actual + 1;
+        });
+    };
+    vincularStepper('btnEnteroMenos', 'btnEnteroMas', 'inputEntero');
+    vincularStepper('btnFraccionMenos', 'btnFraccionMas', 'inputFraccion');
 
     document.getElementById('btnCopiarFicha')?.addEventListener('click', function () {
         const descripcion = document.getElementById('labelDescripcion').value.trim();
@@ -2755,8 +3330,8 @@ Brindar información CLARA, SEGURA, PRÁCTICA y basada en evidencia.
                 return;
             }
 
-            if (file.size > 5 * 1024 * 1024) {
-                mostrarAlerta('El archivo es demasiado grande (máximo 5MB)', 'error');
+            if (file.size > 50 * 1024 * 1024) {
+                mostrarAlerta('El archivo es demasiado grande (máximo 50MB)', 'error');
                 e.target.value = '';
             }
         }
