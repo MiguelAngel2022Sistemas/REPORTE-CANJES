@@ -10,11 +10,11 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;700&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@400;700&display=swap">
     <link rel="icon" href="MIFARMA_ICONS.png" type="image/png">
 
-    <link rel="stylesheet" href="styles.css?v=20261119d">
-    <link rel="stylesheet" href="recursos_3d_movil.css?v=20261119d">
+    <link rel="stylesheet" href="styles.css?v=20261229e">
+    <link rel="stylesheet" href="recursos_3d_movil.css?v=20261229e">
 </head>
 
 <body>
@@ -76,255 +76,266 @@
     </div>
 
     <!-- APLICACIÓN PRINCIPAL -->
-    <div id="mainApp" class="app-container d-none">
+    <div id="mainApp" class="app-container app-modern-ui d-none">
 
-        <header class="app-header mb-4">
-            <div class="container-fluid">
-                <div class="row align-items-center">
-                    <div class="col">
-                        <h2 class="app-title m-0">🏥🩺🏥🧑‍⚕️GESTOR DE CANJES TECNICOS FARMACIA 🏥🩺🏥🧑‍⚕️</h2>
-                    </div>
-                    <div class="col-auto d-flex gap-2">
-                        <button id="btnBoletaManualHeader" class="btn btn-sm btn-success shadow-sm" type="button"
-                            style="background: linear-gradient(135deg, #10b981, #059669); border: none;">
-                            <i class="fas fa-cash-register me-1"></i> Realizar Boleta Manual
-                        </button>
-                        <button id="btnVolverInicio" class="btn btn-sm btn-outline-secondary" type="button">
-                            <i class="fas fa-arrow-left"></i> Volver al inicio
-                        </button>
-                    </div>
+        <!-- CABECERA LIMPIA -->
+        <header class="app-header modern-header">
+            <div class="modern-shell d-flex align-items-center justify-content-between gap-3 flex-wrap">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="brand-cross-badge" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <rect x="9" y="2" width="6" height="20" rx="2" fill="#10B981"/>
+                            <rect x="2" y="9" width="20" height="6" rx="2" fill="#10B981"/>
+                            <rect x="9" y="9" width="6" height="6" rx="1" fill="#0D9488"/>
+                        </svg>
+                    </span>
+                    <h2 class="app-title modern-app-title m-0">GESTOR DE CANJES TÉCNICOS FARMACIA</h2>
+                </div>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <button id="btnBoletaManualHeader" class="btn modern-btn-boleta" type="button">
+                        <i class="fas fa-receipt me-1"></i> Realizar Boleta Manual
+                    </button>
+                    <button id="btnVolverInicio" class="btn modern-btn-ghost" type="button">
+                        <i class="fas fa-arrow-left me-1"></i> Volver al inicio
+                    </button>
                 </div>
             </div>
         </header>
 
-        <div class="container-fluid">
+        <div class="modern-shell modern-body">
 
-            <!-- Info del archivo -->
-            <div class="row mb-3">
-                <div class="col-md-8">
-                    <h4 id="labelArchivo" class="fw-bold" style="color: #075ec2; font-size: 14px;">
-                        Archivo cargado: politicas_devolucion.xlsx
-                    </h4>
+            <!-- BARRA DE CONTEXTO DEL ARCHIVO EXCEL -->
+            <div class="modern-file-bar">
+                <div id="labelArchivo" class="modern-file-info">
+                    <i class="far fa-file-alt text-secondary"></i>
+                    <span class="modern-file-name">Sin archivo de políticas cargado</span>
                 </div>
-                <div class="col-md-4 text-end">
-                    <button id="btnCambiarArchivo" class="btn btn-inkafarma-outline" type="button">
-                        <i class="fas fa-file-excel me-1"></i> Cambiar archivo de políticas
-                    </button>
-                </div>
+                <button id="btnCambiarArchivo" class="modern-link-action" type="button">
+                    <i class="fas fa-exchange-alt"></i> Cambiar archivo de políticas
+                </button>
             </div>
 
-            <!-- FORMULARIO DE CANJE -->
-            <div class="form-container">
-                <h5 class="mb-3"><i class="fas fa-clipboard-list"></i> Formulario de Canje [F1] Seleccionar
-                    automática
-                    el buscador</h5>
+            <!-- TARJETA PRINCIPAL: ARQUITECTURA EN DOS COLUMNAS -->
+            <div class="form-container modern-card">
 
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <div class="input-group">
-                            <span class="input-group-text">📦 Producto</span>
-                            <input type="text" id="inputCodigo" class="form-control" placeholder="Código POSU o EAN">
-                            <button id="btnBuscar" class="btn btn-inkafarma" type="button">Buscar</button>
+                <!-- Buscador superior integrado + Contador -->
+                <div class="modern-search-bar">
+                    <div class="modern-search-left position-relative">
+                        <div class="modern-search-input-wrap">
+                            <i class="fas fa-search modern-search-icon"></i>
+                            <input type="text" id="inputCodigo" class="form-control modern-search-input"
+                                placeholder="Código POSU, EAN o nombre del producto" autocomplete="off">
+                            <kbd class="modern-kbd-inline" title="Presiona F1 para enfocar el buscador">[F1]</kbd>
                         </div>
+                        <button id="btnBuscar" class="btn modern-btn-primary" type="button">
+                            <i class="fas fa-search me-1"></i> Buscar
+                        </button>
+                        <div id="sugerenciasProductoPrincipal" class="list-group position-absolute w-100 shadow d-none"
+                            style="z-index: 1050; max-height: 280px; overflow-y: auto; top: 100%; left: 0;"></div>
                     </div>
-                    <div class="col-md-6 text-end">
-                        <span class="counter-badge" id="itemCounter">🧮 Ítems: 0</span>
-                    </div>
-                </div>
-
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <label class="form-label">🧾 DESCRIPCIÓN:</label>
-                        <input type="text" id="labelDescripcion" class="form-control readonly-field" readonly>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">🏢 LABORATORIO:</label>
-                        <input type="text" id="labelLab" class="form-control readonly-field" readonly>
+                    <div class="modern-counter-wrap">
+                        <span class="counter-badge modern-counter-pill" id="itemCounter">
+                            <i class="far fa-calendar-check me-1"></i> Ítems: 0
+                        </span>
                     </div>
                 </div>
 
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <label class="form-label">✅ PROCEDE POR LIF:</label>
-                        <input type="text" id="labelLif" class="form-control readonly-field" readonly>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">📋 ESTADO:</label>
-                        <input type="text" id="labelEstado" class="form-control readonly-field" readonly>
-                    </div>
-                </div>
+                <!-- Campos ocultos para compatibilidad total con lógica existente -->
+                <input type="hidden" id="labelDescripcion" value="">
+                <input type="hidden" id="labelLab" value="">
+                <input type="hidden" id="labelLif" value="">
+                <input type="hidden" id="labelEstado" value="">
 
-                <div id="panelCondicionPolitica" class="mt-3 mb-3" style="display:none;">
-                    <div id="alertCondicion" class="alert alert-info fw-bold shadow-sm" role="alert">
-                        <i class="fas fa-exclamation-circle me-2"></i>
-                        <span id="labelCondicionPolitica"></span>
-                    </div>
-                </div>
+                <!-- Contenido en 2 columnas: Consulta (Izq) vs Registro (Der) -->
+                <div class="modern-two-col">
 
-                <div class="row mb-3">
-                    <div class="col-12">
-                        <button id="btnToggleLote" class="btn btn-danger w-100" type="button">🔴 Sin información de
-                            lote
-                            (F2) Verifica productos sin fecha vencimiento por lote</button>
-                    </div>
-                </div>
+                    <!-- COLUMNA IZQUIERDA: INFORMACIÓN DEL PRODUCTO (SOLO LECTURA) -->
+                    <div class="modern-col-info">
+                        <div class="modern-section-label">
+                            <i class="fas fa-info-circle"></i> INFORMACIÓN DEL PRODUCTO
+                        </div>
 
-                <!-- Información de Lote y Vida Útil (JSON) -->
-                <div id="panelLote" class="row mb-3"
-                    style="display:none !important; visibility:hidden !important; height:0 !important; overflow:hidden !important;">
-                    <div class="col-md-12">
-                        <div class="p-3 border rounded shadow-sm"
-                            style="background-color: #fff9f5; border-color: #fee3d0 !important;">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h6 style="color: var(--inkafarma-orange);" class="fw-bold mb-0"><i
-                                        class="fas fa-boxes"></i> Información de Lote y Vida Útil</h6>
-                            </div>
-                            <div class="row">
-                                <div class="col-md-3 mb-2">
-                                    <p class="mb-1 text-muted small fw-bold">CÓD. POSU GENERAL:</p>
-                                    <p id="labelPosuGeneral" class="mb-2 mb-md-0 fw-bold"
-                                        style="font-size: 0.9rem; color: #1e3a5f;">Esperando búsqueda...</p>
+                        <div class="modern-product-header">
+                            <h3 id="displayDescripcion" class="modern-product-title is-empty">
+                                Busca un producto por código POSU, EAN o nombre
+                            </h3>
+                            <span id="displayLab" class="modern-lab-chip d-none"></span>
+                        </div>
+
+                        <!-- Píldoras semánticas: LIF y Estado -->
+                        <div class="modern-status-pills">
+                            <span id="pillLif" class="modern-pill modern-pill-neutral">
+                                <i class="fas fa-minus-circle"></i>
+                                <span id="pillLifText">Procede por LIF: —</span>
+                            </span>
+                            <span id="pillEstado" class="modern-pill modern-pill-neutral">
+                                <i class="fas fa-tag"></i>
+                                <span id="pillEstadoText">Estado: —</span>
+                            </span>
+                        </div>
+
+                        <!-- Alerta contextual depurada -->
+                        <div id="panelCondicionPolitica" class="modern-condition-wrap" style="display:none;">
+                            <div id="alertCondicion" class="modern-condition-box" role="alert">
+                                <div id="badgeCambioPolitica" class="mb-2 d-none">
+                                    <span class="modern-change-badge">
+                                        <i class="fas fa-sync-alt me-1"></i> CAMBIÓ DE POLÍTICA EN ESTA ACTUALIZACIÓN
+                                    </span>
                                 </div>
-                                <div class="col-md-3 mb-2">
-                                    <p class="mb-1 text-muted small fw-bold">PRODUCTO:</p>
-                                    <p id="labelProveedorLote" class="mb-2 mb-md-0" style="font-size: 0.9rem;">
-                                        Esperando
-                                        búsqueda...</p>
+                                <div id="filaCondicionCanje" class="modern-condition-title">
+                                    <span id="labelCondicionPolitica"></span>
                                 </div>
-                                <div class="col-md-3 mb-2">
-                                    <p class="mb-1 text-muted small fw-bold">TIEMPO DE VIDA ÚTIL:</p>
-                                    <p id="labelTiempoVida" class="mb-2 mb-md-0" style="font-size: 0.9rem;">
-                                        Esperando
-                                        búsqueda...</p>
+                                <div id="filaCondicionLif" class="modern-condition-lif d-none">
+                                    <div id="chipsCondicionLif" class="modern-lif-chips"></div>
+                                    <span id="labelCondicionLif" class="modern-lif-note"></span>
                                 </div>
-                                <div class="col-md-3 mb-2">
-                                    <p class="mb-1 text-muted small fw-bold">LECTURA DE LOTE:</p>
-                                    <p id="labelLecturaLote" class="mb-0" style="font-size: 0.9rem;">Esperando
-                                        búsqueda...</p>
+                                <div id="filaObservacionPolitica" class="modern-condition-obs d-none">
+                                    <i class="far fa-comment-alt me-1"></i>
+                                    <strong>Observación:</strong> <span id="labelObservacionPolitica"></span>
                                 </div>
                             </div>
                         </div>
-                    </div>
-                </div>
 
-                <!-- Botón Copiar Ficha del Producto -->
-                <div class="row mb-3">
-                    <div class="col-12 text-center">
-                        <button id="btnCopiarFicha" class="btn btn-primary btn-lg w-100" type="button"
-                            style="background: linear-gradient(45deg, #1e3a5f, #2c5282); border: none; font-weight: bold;">
-                            <i class="fas fa-copy me-2"></i> COPIAR FICHA DEL PRODUCTO (MEDICAMENTO / DERMO / BEBÉS)
+                        <!-- Acciones secundarias proporcionales lado a lado -->
+                        <div class="modern-secondary-actions">
+                            <button id="btnToggleLote" class="btn btn-danger modern-btn-lote" type="button"
+                                title="Verifica productos sin fecha de vencimiento por lote">
+                                Sin información de lote [F2]
+                            </button>
+                            <button id="btnCopiarFicha" class="btn modern-btn-outline" type="button"
+                                title="Copiar ficha técnica del producto (Medicamento / Dermo / Bebés)">
+                                <i class="far fa-copy me-1"></i> Copiar ficha
+                            </button>
+                        </div>
+
+                        <!-- Información de Lote y Vida Útil (oculta, usada por el modal F2) -->
+                        <div id="panelLote" class="row mb-0"
+                            style="display:none !important; visibility:hidden !important; height:0 !important; overflow:hidden !important;">
+                            <div class="col-md-12">
+                                <p id="labelPosuGeneral">Esperando búsqueda...</p>
+                                <p id="labelProveedorLote">Esperando búsqueda...</p>
+                                <p id="labelTiempoVida">Esperando búsqueda...</p>
+                                <p id="labelLecturaLote">Esperando búsqueda...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- COLUMNA DERECHA: REGISTRO DE CANJE (ESCRITURA) -->
+                    <div class="modern-col-register">
+                        <div class="modern-section-label">
+                            <i class="far fa-clipboard"></i> REGISTRO DE CANJE
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="modern-field-label" for="inputFecha">F. Vencimiento</label>
+                            <input type="text" id="inputFecha" class="form-control modern-input" placeholder="MMAA" autocomplete="off">
+                            <div class="modern-field-help">Ej: 0526 &rarr; 05/2026</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="modern-field-label" for="inputResponsable">Responsable</label>
+                            <input type="text" id="inputResponsable" class="form-control modern-input" placeholder="Nombre del responsable">
+                        </div>
+
+                        <div class="modern-qty-grid">
+                            <div>
+                                <label class="modern-field-label" for="inputEntero">Entero (E)</label>
+                                <div class="modern-stepper">
+                                    <button type="button" class="modern-stepper-btn" id="btnEnteroMenos" aria-label="Disminuir Entero">&minus;</button>
+                                    <input type="number" id="inputEntero" class="form-control modern-stepper-input" placeholder="0" value="0" min="0">
+                                    <button type="button" class="modern-stepper-btn" id="btnEnteroMas" aria-label="Aumentar Entero">+</button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="modern-field-label" for="inputFraccion">Fracción (F)</label>
+                                <div class="modern-stepper">
+                                    <button type="button" class="modern-stepper-btn" id="btnFraccionMenos" aria-label="Disminuir Fracción">&minus;</button>
+                                    <input type="number" id="inputFraccion" class="form-control modern-stepper-input" placeholder="0" value="0" min="0">
+                                    <button type="button" class="modern-stepper-btn" id="btnFraccionMas" aria-label="Aumentar Fracción">+</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button id="btnGuardar" class="btn modern-btn-primary modern-btn-save w-100" type="button">
+                            <i class="far fa-save me-2"></i> GUARDAR
                         </button>
                     </div>
-                </div>
 
-                <div class="row mb-3">
-                    <div class="col-md-3">
-                        <label class="form-label" for="inputFecha">📅 F-V (ejemplo: 0526=05/2026):</label>
-                        <input type="text" id="inputFecha" class="form-control" placeholder="MMAA">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label" for="inputResponsable">👤 Responsable:</label>
-                        <input type="text" id="inputResponsable" class="form-control" placeholder="Nombre del responsable">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label">🔢 Entero (E):</label>
-                        <input type="number" id="inputEntero" class="form-control" placeholder="0" value="0">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label">🔢 Fracción (F):</label>
-                        <input type="number" id="inputFraccion" class="form-control" placeholder="0" value="0">
-                    </div>
-                </div>
-
-                <div class="text-end">
-                    <button id="btnGuardar" class="btn btn-inkafarma" type="button">
-                        <i class="fas fa-save"></i> GUARDAR
-                    </button>
                 </div>
             </div>
 
-            <!-- FILTROS -->
-            <div class="form-container">
-                <h5 class="mb-3"><i class="fas fa-filter"></i> Filtros rápidos</h5>
-
-                <div class="row mb-3">
-                    <div class="col-md-4 mb-2">
-                        <div class="input-group">
-                            <span class="input-group-text">COD_POSU</span>
-                            <input type="text" id="filtroCodigoPosu" class="form-control" placeholder="Buscar por código">
-                        </div>
-                    </div>
-                    <div class="col-md-4 mb-2">
-                        <div class="input-group">
-                            <span class="input-group-text">Estado</span>
-                            <select id="filtroEstado" class="form-select">
-                                <option value="">Todos</option>
-                                <option value="TIENE POLÍTICA">POLÍTICA REGULAR</option>
-                                <option value="NO TIENE POLÍTICA">NO TIENE POLÍTICA</option>
-                                <option value="POLÍTICA EXCEPCIONAL">POLÍTICA EXCEPCIONAL</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="col-md-4 mb-2">
-                        <div class="input-group">
-                            <span class="input-group-text">Laboratorio</span>
-                            <input type="text" id="filtroLaboratorio" class="form-control"
-                                placeholder="Buscar por laboratorio">
-                        </div>
-                    </div>
+            <!-- FILTROS RÁPIDOS (GRID 3x2 CON ETIQUETAS SUPERIORES) -->
+            <div class="form-container modern-card">
+                <div class="modern-card-header">
+                    <h5 class="modern-card-title m-0">
+                        <i class="fas fa-filter text-secondary me-2"></i>Filtros rápidos
+                    </h5>
                 </div>
 
-                <div class="row mb-3">
-                    <div class="col-md-4 mb-2">
-                        <div class="input-group">
-                            <span class="input-group-text">Fecha (MM/AAAA)</span>
-                            <input type="text" id="filtroFecha" class="form-control" placeholder="MMAA">
-                        </div>
-                    </div>
-                    <div class="col-md-4 mb-2">
-                        <div class="input-group">
-                            <span class="input-group-text">Urgente (MM/AAAA)</span>
-                            <input type="text" id="filtroUrgente" class="form-control" placeholder="MMAA">
-                        </div>
-                    </div>
-                    <div class="col-md-4 text-end align-self-end">
-                        <button id="btnAplicarFiltro" class="btn btn-inkafarma me-2" type="button">
-                            <i class="fas fa-search"></i> Aplicar filtros
-                        </button>
-                        <button id="btnLimpiarFiltros" class="btn btn-outline-secondary" type="button">
-                            <i class="fas fa-redo"></i> Limpiar filtros
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- TABLA -->
-            <div class="table-container">
-                <h5 class="mb-3"><i class="fas fa-table"></i> Productos agregados</h5>
-
-                <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="modern-filters-grid">
                     <div>
-                        <button class="btn btn-danger" id="btnEliminarTodo">
-                            <i class="fas fa-trash-alt"></i> Eliminar todo
+                        <label class="modern-field-label" for="filtroCodigoPosu">COD_POSU</label>
+                        <input type="text" id="filtroCodigoPosu" class="form-control modern-input" placeholder="Buscar por código">
+                    </div>
+                    <div>
+                        <label class="modern-field-label" for="filtroEstado">Estado</label>
+                        <select id="filtroEstado" class="form-select modern-input">
+                            <option value="">Todos</option>
+                            <option value="POLÍTICA REGULAR">POLÍTICA REGULAR</option>
+                            <option value="NO TIENE POLÍTICA">NO TIENE POLÍTICA</option>
+                            <option value="POLÍTICA EXCEPCIONAL">POLÍTICA EXCEPCIONAL</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="modern-field-label" for="filtroLaboratorio">Laboratorio</label>
+                        <input type="text" id="filtroLaboratorio" class="form-control modern-input" placeholder="Buscar por laboratorio">
+                    </div>
+
+                    <div>
+                        <label class="modern-field-label" for="filtroFecha">Fecha (MM/AAAA)</label>
+                        <input type="text" id="filtroFecha" class="form-control modern-input" placeholder="MMAA">
+                    </div>
+                    <div>
+                        <label class="modern-field-label" for="filtroUrgente">Urgente (MM/AAAA)</label>
+                        <input type="text" id="filtroUrgente" class="form-control modern-input" placeholder="MMAA">
+                    </div>
+                    <div class="modern-filters-actions">
+                        <button id="btnAplicarFiltro" class="btn modern-btn-primary flex-grow-1" type="button">
+                            <i class="fas fa-search me-1"></i> Aplicar filtros
+                        </button>
+                        <button id="btnLimpiarFiltros" class="btn modern-btn-outline flex-grow-1" type="button">
+                            <i class="fas fa-redo me-1"></i> Limpiar filtros
                         </button>
                     </div>
-                    <div class="d-flex gap-2">
-                        <button id="btnExportarPdf" class="btn btn-inkafarma" type="button">
-                            <i class="fas fa-file-pdf"></i> Exportar PDF
+                </div>
+            </div>
+
+            <!-- TABLA DE PRODUCTOS AGREGADOS (UNA SOLA BARRA DE ACCIONES) -->
+            <div class="table-container modern-card">
+                <div class="modern-card-header modern-table-header">
+                    <h5 class="modern-card-title m-0">
+                        <i class="fas fa-table text-secondary me-2"></i>Productos agregados
+                    </h5>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <button class="btn modern-btn-soft-danger" id="btnEliminarTodo" type="button">
+                            <i class="far fa-trash-alt me-1"></i> Eliminar todo
                         </button>
-                        <button id="btnExportarExcel" class="btn btn-inkafarma" type="button">
-                            <i class="fas fa-file-excel"></i> Exportar Excel
+                        <button id="btnExportarPdf" class="btn modern-btn-soft-pdf" type="button">
+                            <i class="far fa-file-pdf me-1"></i> Exportar PDF
+                        </button>
+                        <button id="btnExportarExcel" class="btn modern-btn-soft-excel" type="button">
+                            <i class="far fa-file-excel me-1"></i> Exportar Excel
                         </button>
                     </div>
                 </div>
 
                 <div class="table-responsive">
-                    <table id="productosTable" class="table table-striped table-hover">
+                    <table id="productosTable" class="table modern-table w-100">
                         <thead>
                             <tr>
                                 <th>RESPONSABLE</th>
                                 <th>COD_POSU</th>
-                                <th>DESCRIPCION</th>
+                                <th>DESCRIPCIÓN</th>
                                 <th>LABORATORIO</th>
                                 <th>ESTADO</th>
                                 <th>F-V</th>
@@ -337,15 +348,6 @@
                         <tbody></tbody>
                     </table>
                 </div>
-            </div>
-
-            <div class="d-flex justify-content-center gap-2 my-4">
-                <button id="btnExportarPdf2" class="btn btn-inkafarma" type="button">
-                    <i class="fas fa-file-pdf"></i> Exportar PDF
-                </button>
-                <button id="btnExportarExcel2" class="btn btn-inkafarma" type="button">
-                    <i class="fas fa-file-excel"></i> Exportar Excel
-                </button>
             </div>
 
         </div>
@@ -452,310 +454,274 @@
         </div>
     </div>
 
-    <!-- MODAL: REALIZAR BOLETA MANUAL (PC: 2 PANTALLAS EN PARALELO | CELULAR: FORMATO VERTICAL ADAPTADO) -->
-    <div class="modal fade" id="modalBoletaManual" tabindex="-1" aria-labelledby="modalBoletaManualLabel"
+    <!-- MODAL: REALIZAR BOLETA MANUAL (DISEÑO MODERNO EN 2 PANELES) -->
+    <div class="modal fade boleta-modern-modal" id="modalBoletaManual" tabindex="-1" aria-labelledby="modalBoletaManualLabel"
         aria-hidden="true">
         <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-            <div class="modal-content shadow-lg border-0">
+            <div class="modal-content boleta-m-content">
                 <!-- HEADER DEL MODAL -->
-                <div class="modal-header text-white d-flex align-items-center justify-content-between">
-                    <div class="d-flex align-items-center gap-2">
-                        <div class="rounded-circle bg-white text-primary d-flex align-items-center justify-content-center shadow-sm flex-shrink-0"
-                            style="width: 36px; height: 36px; font-size: 1.05rem;">
-                            <i class="fas fa-cash-register"></i>
-                        </div>
+                <div class="modal-header boleta-m-header">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="boleta-m-header-icon" aria-hidden="true">
+                            <i class="fas fa-receipt"></i>
+                        </span>
                         <div>
-                            <h5 class="modal-title fw-bold mb-0" id="modalBoletaManualLabel" style="font-size: 1.05rem;">
-                                Realizar Boleta Manual <span class="d-none d-lg-inline">(Punto de Venta)</span>
+                            <h5 class="modal-title boleta-m-title mb-0" id="modalBoletaManualLabel">
+                                Realizar Boleta Manual
                             </h5>
-                            <small class="text-white-50 d-none d-lg-block" style="font-size: 0.72rem;">
-                                Buscador rápido POSU/EAN • Autocompletado • Impresión Térmica 80mm y A4
-                            </small>
+                            <span class="boleta-m-subtitle">
+                                Punto de Venta · Buscador POSU/EAN · Impresión Térmica 80mm y A4
+                            </span>
                         </div>
                     </div>
                     <div class="d-flex align-items-center gap-2">
-                        <span id="badgeBoletaArchivo" class="badge bg-light text-dark px-2 py-1 shadow-sm d-none"
-                            style="font-size: 0.72rem;">
-                            <i class="fas fa-file-excel text-success me-1"></i>
+                        <span id="badgeBoletaArchivo" class="boleta-m-file-badge d-none">
+                            <i class="far fa-file-excel text-success me-1"></i>
                             <span id="textBoletaArchivo">Sin Excel</span>
                         </span>
                         <button type="button" id="btnBoletaCargarExcel"
-                            class="btn btn-sm btn-outline-light py-1 px-2"
+                            class="btn boleta-m-btn-excel"
                             title="Cargar archivo Excel de políticas">
-                            <i class="fas fa-file-excel"></i>
-                            <span class="d-none d-lg-inline ms-1">Cargar Excel</span>
+                            <i class="far fa-file-excel text-success"></i>
+                            <span class="d-none d-sm-inline ms-1">Cargar Excel</span>
                         </button>
-                        <button type="button" class="btn-close btn-close-white ms-1" data-bs-dismiss="modal"
-                            aria-label="Close"></button>
+                        <button type="button" class="btn-close boleta-m-close" data-bs-dismiss="modal"
+                            aria-label="Cerrar"></button>
                     </div>
                 </div>
 
-                <!-- BODY DEL MODAL (PC: 2 COLUMNAS LADO A LADO | CELULAR: VERTICAL ARRIBA Y ABAJO) -->
-                <div class="modal-body">
-                    <div class="row g-2 g-lg-3 align-items-stretch">
+                <!-- BODY DEL MODAL (2 PANELES EN PARALELO EN PC | VERTICAL EN CELULAR) -->
+                <div class="modal-body boleta-m-body">
+                    <div class="boleta-m-grid">
 
-                        <!-- ================= PANTALLA 1: BÚSQUEDA Y FORMATO ================= -->
-                        <div class="col-12 col-lg-5 d-flex flex-column">
-                            <div class="card border-0 shadow-sm h-100 boleta-panel-pantalla boleta-panel-left">
-                                <div
-                                    class="card-header bg-white py-2 px-2 px-lg-3 border-bottom d-flex align-items-center justify-content-between">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <span class="badge bg-primary px-2 py-1" style="font-size: 0.7rem;">
-                                            <i class="fas fa-desktop me-1"></i> PANTALLA 1
-                                        </span>
-                                        <span class="fw-bold text-dark text-uppercase" style="font-size: 0.8rem;">
-                                            BÚSQUEDA Y FORMATO
-                                        </span>
-                                    </div>
-                                </div>
-                                <div class="card-body p-2 p-lg-3 d-flex flex-column gap-2 justify-content-between">
+                        <!-- ================= PANEL 1: BÚSQUEDA Y FORMATO ================= -->
+                        <div class="boleta-m-card boleta-panel-pantalla boleta-panel-left">
+                            <div class="boleta-m-card-header">
+                                <span class="boleta-m-card-title">
+                                    <i class="far fa-file-alt text-secondary"></i> 1. BÚSQUEDA Y FORMATO
+                                </span>
+                            </div>
+                            <div class="boleta-m-card-body">
 
-                                    <!-- 1. Buscador de Producto por Código POSU o EAN -->
-                                    <div>
-                                        <label class="form-label" for="boletaInputCodigo">
-                                            <i class="fas fa-barcode text-primary me-1"></i> BUSCAR PRODUCTO POR CÓDIGO POSU O EAN:
-                                        </label>
-                                        <div class="input-group input-group-sm">
-                                            <span class="input-group-text bg-white">
-                                                <i class="fas fa-search text-secondary"></i>
-                                            </span>
-                                            <input type="text" id="boletaInputCodigo" class="form-control"
+                                <!-- 1. Buscador de Producto por Código POSU o EAN -->
+                                <div>
+                                    <label class="boleta-m-label" for="boletaInputCodigo">
+                                        <i class="fas fa-barcode text-secondary"></i> Buscar producto por código POSU o EAN
+                                    </label>
+                                    <div class="boleta-m-search-row">
+                                        <div class="boleta-m-input-icon-wrap">
+                                            <i class="fas fa-search boleta-m-input-icon"></i>
+                                            <input type="text" id="boletaInputCodigo" class="form-control boleta-m-input boleta-m-input-with-icon"
                                                 placeholder="Buscar por código o EAN..." inputmode="numeric"
                                                 pattern="[0-9]*" maxlength="20" autocomplete="off">
-                                            <button id="btnBoletaBuscar" class="btn btn-primary fw-bold px-3"
-                                                type="button">
-                                                <i class="fas fa-search me-1"></i> Buscar
-                                            </button>
                                         </div>
-                                        <small class="text-muted d-none d-lg-block mt-1" style="font-size: 0.7rem;">
-                                            Ingresa solo números y presiona <kbd>Enter</kbd> para autocompletar.
-                                        </small>
+                                        <button id="btnBoletaBuscar" class="btn boleta-m-btn-primary" type="button">
+                                            <i class="fas fa-search me-1"></i> Buscar
+                                        </button>
                                     </div>
-
-                                    <!-- 2. Descripción con Autocompletado Referente -->
-                                    <div class="position-relative">
-                                        <label class="form-label" for="boletaDescripcion">
-                                            📄 DESCRIPCIÓN:
-                                        </label>
-                                        <div class="input-group input-group-sm">
-                                            <input type="text" id="boletaDescripcion" class="form-control"
-                                                placeholder="Nombre o descripción del producto..." autocomplete="off">
-                                            <button class="btn btn-outline-secondary px-2" type="button"
-                                                id="btnBoletaLimpiarDesc" title="Borrar texto">
-                                                <i class="fas fa-times"></i>
-                                            </button>
-                                        </div>
-                                        <!-- Menú desplegable flotante -->
-                                        <div id="boletaSugerenciasDescripcion"
-                                            class="list-group position-absolute w-100 shadow-lg border rounded-3 mt-1 d-none"
-                                            style="z-index: 1060; max-height: 190px; overflow-y: auto;">
-                                        </div>
+                                    <div class="boleta-m-help d-none d-lg-block">
+                                        Ingresa solo números y presiona [Enter] para autocompletar.
                                     </div>
-
-                                    <!-- 3. Laboratorio -->
-                                    <div>
-                                        <label class="form-label" for="boletaLab">
-                                            🏢 LABORATORIO:
-                                        </label>
-                                        <input type="text" id="boletaLab" class="form-control form-control-sm"
-                                            placeholder="Laboratorio">
-                                    </div>
-
-                                    <!-- 4. Fila 3 Columnas: Presentación, Cantidad y Costo -->
-                                    <div class="row g-1 g-lg-2 boleta-mobile-3col align-items-end">
-                                        <div class="col-4">
-                                            <label class="form-label" for="boletaPresentacion">
-                                                PRESENTACIÓN:
-                                            </label>
-                                            <select id="boletaPresentacion" class="form-select form-select-sm fw-bold">
-                                                <option value="CAJA">CAJA</option>
-                                                <option value="BLÍSTER">BLÍSTER</option>
-                                            </select>
-                                        </div>
-                                        <div class="col-4">
-                                            <label class="form-label text-center d-block" for="boletaCantidad">
-                                                🔢 CANTIDAD:
-                                            </label>
-                                            <div class="input-group input-group-sm">
-                                                <button class="btn btn-outline-secondary fw-bold" type="button"
-                                                    id="btnBoletaCantMenosForm" title="Restar 1">−</button>
-                                                <input type="number" id="boletaCantidad"
-                                                    class="form-control text-center fw-bold" value="1" min="1"
-                                                    max="999">
-                                                <button class="btn btn-outline-secondary fw-bold" type="button"
-                                                    id="btnBoletaCantMasForm" title="Sumar 1">+</button>
-                                            </div>
-                                        </div>
-                                        <div class="col-4">
-                                            <label class="form-label" for="boletaCosto">
-                                                💰 COSTO
-                                            </label>
-                                            <div class="input-group input-group-sm">
-                                                <span class="input-group-text fw-bold bg-light">S/</span>
-                                                <input type="text" id="boletaCosto" class="form-control fw-bold"
-                                                    placeholder="0.00" inputmode="decimal">
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <!-- 5. Botones de Acción (Limpiar / Agregar a Boleta) -->
-                                    <div class="row g-2 mt-1">
-                                        <div class="col-6">
-                                            <button type="button" id="btnBoletaLimpiarCampos"
-                                                class="btn btn-outline-secondary btn-sm w-100 fw-bold py-2"
-                                                title="Limpiar campos [Tecla Alt]">
-                                                <i class="fas fa-eraser me-1"></i> Limpiar
-                                            </button>
-                                        </div>
-                                        <div class="col-6">
-                                            <button type="button" id="btnBoletaAgregar"
-                                                class="btn btn-success btn-sm w-100 fw-bold py-2 shadow-sm btn-agregar-boleta"
-                                                style="background: linear-gradient(135deg, #059669, #10b981); border: none;">
-                                                Agregar a Boleta <i class="fas fa-arrow-right ms-1"></i>
-                                            </button>
-                                        </div>
-                                    </div>
-
                                 </div>
+
+                                <!-- 2. Descripción con Autocompletado Referente -->
+                                <div class="position-relative">
+                                    <label class="boleta-m-label" for="boletaDescripcion">
+                                        <i class="far fa-file-alt text-secondary"></i> Descripción
+                                    </label>
+                                    <div class="boleta-m-desc-wrap">
+                                        <input type="text" id="boletaDescripcion" class="form-control boleta-m-input boleta-m-desc-input"
+                                            placeholder="Nombre o descripción del producto..." autocomplete="off">
+                                        <button class="boleta-m-desc-clear" type="button"
+                                            id="btnBoletaLimpiarDesc" title="Borrar texto">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                    <!-- Menú desplegable flotante -->
+                                    <div id="boletaSugerenciasDescripcion"
+                                        class="list-group position-absolute w-100 shadow-lg border rounded-3 mt-1 d-none"
+                                        style="z-index: 1060; max-height: 190px; overflow-y: auto;">
+                                    </div>
+                                </div>
+
+                                <!-- 3. Laboratorio -->
+                                <div>
+                                    <label class="boleta-m-label" for="boletaLab">
+                                        <i class="far fa-building text-secondary"></i> Laboratorio
+                                    </label>
+                                    <input type="text" id="boletaLab" class="form-control boleta-m-input"
+                                        placeholder="Laboratorio">
+                                </div>
+
+                                <!-- 4. Fila 3 Columnas: Presentación, Cantidad y Costo -->
+                                <div class="boleta-m-3col boleta-mobile-3col">
+                                    <div>
+                                        <label class="boleta-m-label" for="boletaPresentacion">
+                                            <i class="fas fa-cube text-secondary"></i> Presentación
+                                        </label>
+                                        <select id="boletaPresentacion" class="form-select boleta-m-input">
+                                            <option value="CAJA">CAJA</option>
+                                            <option value="BLÍSTER">BLÍSTER</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="boleta-m-label" for="boletaCantidad">
+                                            <i class="fas fa-hashtag text-secondary"></i> Cantidad
+                                        </label>
+                                        <div class="boleta-m-stepper">
+                                            <button class="boleta-m-stepper-btn" type="button"
+                                                id="btnBoletaCantMenosForm" title="Restar 1">&minus;</button>
+                                            <input type="number" id="boletaCantidad"
+                                                class="form-control boleta-m-stepper-input" value="1" min="1"
+                                                max="999">
+                                            <button class="boleta-m-stepper-btn" type="button"
+                                                id="btnBoletaCantMasForm" title="Sumar 1">+</button>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="boleta-m-label" for="boletaCosto">
+                                            <i class="far fa-money-bill-alt text-secondary"></i> Costo
+                                        </label>
+                                        <div class="boleta-m-money-group">
+                                            <span class="boleta-m-money-prefix">S/</span>
+                                            <input type="text" id="boletaCosto" class="form-control boleta-m-money-input"
+                                                placeholder="0.00" inputmode="decimal">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 5. Botones de Acción (Limpiar / Agregar a Boleta) -->
+                                <div class="boleta-m-actions-row">
+                                    <button type="button" id="btnBoletaLimpiarCampos"
+                                        class="btn boleta-m-btn-outline"
+                                        title="Limpiar campos [Tecla Alt]">
+                                        <i class="fas fa-eraser me-1"></i> Limpiar
+                                    </button>
+                                    <button type="button" id="btnBoletaAgregar"
+                                        class="btn boleta-m-btn-success btn-agregar-boleta">
+                                        Agregar a Boleta <i class="fas fa-arrow-right ms-1"></i>
+                                    </button>
+                                </div>
+
                             </div>
                         </div>
 
-                        <!-- ================= PANTALLA 2: BOLETA EN VIVO Y TOTALES ================= -->
-                        <div class="col-12 col-lg-7 d-flex flex-column">
-                            <div class="card border-0 shadow-sm h-100 boleta-panel-pantalla boleta-panel-right">
-                                <div
-                                    class="card-header bg-white py-2 px-2 px-lg-3 border-bottom d-flex align-items-center justify-content-between">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <span class="badge bg-success px-2 py-1" style="font-size: 0.7rem;">
-                                            <i class="fas fa-receipt me-1"></i> PANTALLA 2
-                                        </span>
-                                        <span class="fw-bold text-dark text-uppercase" style="font-size: 0.8rem;">
-                                            BOLETA EN VIVO (<span id="boletaTotalItems">0</span> ÍTEMS)
-                                        </span>
-                                    </div>
-                                    <button type="button" id="btnBoletaVaciar"
-                                        class="btn btn-sm btn-outline-danger py-0 px-2 fw-bold"
-                                        style="font-size: 0.74rem;" title="Vaciar boleta y campos [Tecla Ctrl]">
-                                        Vaciar Todo
-                                    </button>
+                        <!-- ================= PANEL 2: BOLETA EN VIVO Y TOTALES ================= -->
+                        <div class="boleta-m-card boleta-panel-pantalla boleta-panel-right">
+                            <div class="boleta-m-card-header">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="boleta-m-card-title">
+                                        <i class="fas fa-receipt text-secondary"></i> 2. BOLETA EN VIVO
+                                    </span>
+                                    <span class="boleta-m-items-pill">
+                                        <span id="boletaTotalItems">0</span> ítems
+                                    </span>
                                 </div>
-                                <div class="card-body p-2 p-lg-3 d-flex flex-column justify-content-between gap-2">
+                                <button type="button" id="btnBoletaVaciar"
+                                    class="btn boleta-m-btn-vaciar"
+                                    title="Vaciar boleta y campos [Tecla Ctrl]">
+                                    <i class="far fa-trash-alt me-1"></i> Vaciar todo
+                                </button>
+                            </div>
+                            <div class="boleta-m-card-body boleta-m-right-body">
 
-                                    <!-- Tabla de Productos en la Boleta -->
-                                    <div
-                                        class="table-responsive rounded border bg-white boleta-table-wrapper flex-grow-1">
-                                        <table id="boletaTable"
-                                            class="table table-hover table-striped align-middle mb-0 text-center">
-                                            <thead class="table-light sticky-top">
-                                                <tr>
-                                                    <th style="width: 28px;">#</th>
-                                                    <th class="text-start">DESCRIPCIÓN</th>
-                                                    <th class="text-start">LABORATORIO</th>
-                                                    <th>PRESENTACIÓN</th>
-                                                    <th>CANT.</th>
-                                                    <th class="text-end">COSTO</th>
-                                                    <th style="width: 36px;"></th>
-                                                </tr>
-                                            </thead>
-                                            <tbody id="boletaTableBody">
-                                                <tr>
-                                                    <td colspan="7" class="text-muted py-3">
-                                                        <i class="fas fa-info-circle me-1"></i> No se han agregado
-                                                        productos a la boleta aún.
-                                                    </td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                    </div>
-
-                                    <!-- Panel de Totales en 3 Columnas -->
-                                    <div class="row g-1 g-lg-2 boleta-totales-grid align-items-stretch">
-                                        <!-- Columna 1: Suma de Costos -->
-                                        <div class="col-4">
-                                            <div class="totales-box text-center border"
-                                                style="background-color: #eaf2ff; border-color: #93c5fd !important;">
-                                                <div class="totales-title text-dark">
-                                                    SUMA DE COSTOS
-                                                </div>
-                                                <div id="boletaSumaCostos">S/ 0.00</div>
-                                            </div>
-                                        </div>
-
-                                        <!-- Columna 2: Monto Cliente -->
-                                        <div class="col-4">
-                                            <div class="totales-box text-center border"
-                                                style="background-color: #f8fafc; border-color: #cbd5e1 !important;">
-                                                <label class="totales-title text-dark mb-1 d-block"
-                                                    for="boletaMontoCliente">
-                                                    <i class="fas fa-hand-holding-usd text-success me-1"></i>MONTO CLIENTE
-                                                </label>
-                                                <div class="input-group input-group-sm">
-                                                    <span class="input-group-text bg-light fw-bold px-1"
-                                                        style="font-size: 0.72rem;">S/</span>
-                                                    <input type="text" id="boletaMontoCliente"
-                                                        class="form-control fw-bold" placeholder="0.00" value="0.00"
-                                                        inputmode="decimal">
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <!-- Columna 3: Diferencia / Vuelto -->
-                                        <div class="col-4">
-                                            <div id="boletaDiferenciaCard" class="totales-box text-center border"
-                                                style="background-color: #e6faee; border-color: #6ee7b7 !important;">
-                                                <label id="boletaDiferenciaTitulo"
-                                                    class="totales-title text-dark mb-0 d-block"
-                                                    for="boletaDiferenciaSoles">
-                                                    DIFERENCIA / VUELTO
-                                                </label>
-                                                <div class="input-group input-group-sm">
-                                                    <span id="boletaDiferenciaMoneda"
-                                                        class="input-group-text fw-bold text-success">S/</span>
-                                                    <input type="text" id="boletaDiferenciaSoles"
-                                                        class="form-control fw-bold text-success text-center"
-                                                        placeholder="0.00" value="0.00" inputmode="decimal" readonly>
-                                                </div>
-                                                <div id="boletaDiferenciaEtiqueta"
-                                                    class="fw-bold text-success text-truncate d-none">
-                                                    Vuelto a favor
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
+                                <!-- Tabla de Productos en la Boleta -->
+                                <div class="table-responsive boleta-m-table-wrap boleta-table-wrapper">
+                                    <table id="boletaTable" class="table boleta-m-table align-middle mb-0 text-center">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 30px;">#</th>
+                                                <th class="text-start">DESCRIPCIÓN</th>
+                                                <th class="text-start">LABORATORIO</th>
+                                                <th>PRESENTACIÓN</th>
+                                                <th>CANT.</th>
+                                                <th class="text-end">COSTO</th>
+                                                <th style="width: 36px;"></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="boletaTableBody">
+                                            <tr>
+                                                <td colspan="7" class="boleta-m-empty-cell">
+                                                    <i class="fas fa-receipt d-block mb-2"></i>
+                                                    No se han agregado productos a la boleta aún.
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
                                 </div>
+
+                                <!-- Panel de Totales en 3 Columnas -->
+                                <div class="boleta-m-totales-grid boleta-totales-grid">
+                                    <!-- Columna 1: Suma de Costos -->
+                                    <div class="boleta-m-total-box boleta-m-total-suma totales-box">
+                                        <div class="boleta-m-total-label">SUMA DE COSTOS</div>
+                                        <div id="boletaSumaCostos" class="boleta-m-total-amount">S/ 0.00</div>
+                                    </div>
+
+                                    <!-- Columna 2: Monto Cliente -->
+                                    <div class="boleta-m-total-box boleta-m-total-cliente totales-box">
+                                        <label class="boleta-m-total-label" for="boletaMontoCliente">
+                                            MONTO CLIENTE
+                                        </label>
+                                        <div class="boleta-m-money-group boleta-m-money-compact">
+                                            <span class="boleta-m-money-prefix">S/</span>
+                                            <input type="text" id="boletaMontoCliente"
+                                                class="form-control boleta-m-money-input" placeholder="0.00" value="0.00"
+                                                inputmode="decimal">
+                                        </div>
+                                    </div>
+
+                                    <!-- Columna 3: Diferencia / Vuelto -->
+                                    <div id="boletaDiferenciaCard" class="boleta-m-total-box boleta-m-total-vuelto totales-box">
+                                        <label id="boletaDiferenciaTitulo"
+                                            class="boleta-m-total-label"
+                                            for="boletaDiferenciaSoles">
+                                            DIFERENCIA / VUELTO
+                                        </label>
+                                        <div class="boleta-m-vuelto-row">
+                                            <span id="boletaDiferenciaMoneda" class="boleta-m-vuelto-currency text-success">S/</span>
+                                            <input type="text" id="boletaDiferenciaSoles"
+                                                class="form-control boleta-m-vuelto-input text-success"
+                                                placeholder="0.00" value="0.00" inputmode="decimal" readonly>
+                                        </div>
+                                        <div id="boletaDiferenciaEtiqueta"
+                                            class="boleta-m-vuelto-tag text-success text-truncate d-none">
+                                            Vuelto a favor
+                                        </div>
+                                    </div>
+                                </div>
+
                             </div>
                         </div>
 
                     </div>
                 </div>
 
-                <!-- FOOTER DEL MODAL (PC: HORIZONTAL | CELULAR: BOTÓN VERDE ARRIBA + CERRAR Y FORMATO A4 ABAJO) -->
-                <div class="modal-footer bg-white py-2 px-3 border-top boleta-modal-footer">
-                    <div class="text-muted small d-none d-lg-flex align-items-center gap-2 flex-wrap me-auto">
-                        <span><kbd class="bg-secondary">Enter</kbd> Avanzar / Agregar</span>
-                        <span>•</span>
-                        <span><kbd class="bg-success">Doble Enter</kbd> Imprimir 80mm</span>
-                        <span>•</span>
-                        <span><kbd class="bg-warning text-dark">Alt</kbd> Limpiar</span>
-                        <span>•</span>
-                        <span><kbd class="bg-danger">Ctrl</kbd> Vaciar</span>
+                <!-- FOOTER DEL MODAL -->
+                <div class="modal-footer boleta-m-footer boleta-modal-footer">
+                    <div class="boleta-m-shortcuts d-none d-lg-flex">
+                        <span><kbd class="boleta-kbd-blue">Enter</kbd> Avanzar / Agregar</span>
+                        <span class="text-muted">·</span>
+                        <span><kbd class="boleta-kbd-green">Doble Enter</kbd> Imprimir 80mm</span>
+                        <span class="text-muted">·</span>
+                        <span><kbd class="boleta-kbd-amber">Alt</kbd> Limpiar</span>
+                        <span class="text-muted">·</span>
+                        <span><kbd class="boleta-kbd-red">Ctrl</kbd> Vaciar</span>
                     </div>
-                    <div class="boleta-footer-actions">
-                        <button type="button" class="btn btn-outline-secondary fw-bold px-3 boleta-btn-cerrar"
+                    <div class="boleta-footer-actions boleta-m-footer-actions">
+                        <button type="button" class="btn boleta-m-btn-outline boleta-btn-cerrar"
                             data-bs-dismiss="modal">
                             <i class="fas fa-times me-1"></i> Cerrar
                         </button>
                         <button type="button" id="btnImprimirBoletaA4"
-                            class="btn btn-outline-primary fw-bold px-3 shadow-sm boleta-btn-a4"
+                            class="btn boleta-m-btn-a4 boleta-btn-a4"
                             title="Imprimir en hoja A4 estándar (2 Copias: Entregado y Recibido)">
-                            <i class="fas fa-file-alt me-1"></i> Formato A4
+                            <i class="far fa-file-alt me-1"></i> Formato A4
                         </button>
                         <button type="button" id="btnImprimirBoletaPdf"
-                            class="btn btn-success fw-bold px-4 shadow-sm boleta-btn-ticket"
-                            style="background: linear-gradient(135deg, #059669, #10b981); border: none;"
+                            class="btn boleta-m-btn-success boleta-btn-ticket"
                             title="Imprimir en ticketera térmica NCR de 80mm [Doble Enter]">
-                            <i class="fas fa-receipt me-1"></i> Imprimir Ticket 80mm [Doble Enter]
+                            <i class="fas fa-print me-1"></i> Imprimir Ticket 80mm [2&times; Enter]
                         </button>
                     </div>
                 </div>
@@ -766,27 +732,57 @@
     <!-- MODAL: Información de Lote y Vida Útil -->
     <div class="modal fade" id="loteInfoModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Información de Lote y Vida Útil <small style="font-size:12px;">(ESC para
-                            cerrar)</small></h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="row">
-                        <div class="col-md-3"><b>CÓD. POSU GENERAL:</b>
-                            <p id="modalPosu"></p>
-                        </div>
-                        <div class="col-md-3"><b>PRODUCTO:</b>
-                            <p id="modalProducto"></p>
-                        </div>
-                        <div class="col-md-3"><b>TIEMPO DE VIDA ÚTIL:</b>
-                            <p id="modalVida"></p>
-                        </div>
-                        <div class="col-md-3"><b>LECTURA DE LOTE:</b>
-                            <p id="modalLote"></p>
+            <div class="modal-content modern-lote-modal">
+                <div class="modal-header modern-lote-header">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="modern-lote-icon" aria-hidden="true">
+                            <i class="fas fa-box-open"></i>
+                        </span>
+                        <div>
+                            <h5 class="modal-title modern-lote-title m-0">Información de Lote y Vida Útil</h5>
+                            <span class="modern-lote-subtitle">Referencia interpretativa para verificación de caducidad</span>
                         </div>
                     </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <kbd class="modern-kbd-modal">ESC</kbd>
+                        <button type="button" class="btn-close modern-lote-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                </div>
+                <div class="modal-body modern-lote-body">
+                    <!-- Fila superior: 3 tarjetas compactas de metadatos -->
+                    <div class="modern-lote-meta-grid">
+                        <div class="modern-lote-meta-card">
+                            <span class="modern-lote-meta-label">
+                                <i class="fas fa-barcode me-1"></i> CÓD. POSU GENERAL
+                            </span>
+                            <p id="modalPosu" class="modern-lote-meta-value modern-lote-code mb-0"></p>
+                        </div>
+                        <div class="modern-lote-meta-card modern-lote-meta-product">
+                            <span class="modern-lote-meta-label">
+                                <i class="fas fa-pills me-1"></i> PRODUCTO
+                            </span>
+                            <p id="modalProducto" class="modern-lote-meta-value mb-0"></p>
+                        </div>
+                        <div class="modern-lote-meta-card">
+                            <span class="modern-lote-meta-label">
+                                <i class="far fa-clock me-1"></i> TIEMPO DE VIDA ÚTIL
+                            </span>
+                            <p id="modalVida" class="modern-lote-meta-value modern-lote-vida mb-0"></p>
+                        </div>
+                    </div>
+
+                    <!-- Bloque principal de ancho completo: Lectura de Lote -->
+                    <div class="modern-lote-reading-box">
+                        <div class="modern-lote-reading-label">
+                            <i class="fas fa-info-circle me-1"></i> LECTURA DE LOTE
+                        </div>
+                        <p id="modalLote" class="modern-lote-reading-text mb-0"></p>
+                    </div>
+                </div>
+                <div class="modal-footer modern-lote-footer">
+                    <button type="button" class="btn modern-lote-btn-close" data-bs-dismiss="modal">
+                        Cerrar <kbd class="modern-kbd-modal ms-1">ESC</kbd>
+                    </button>
                 </div>
             </div>
         </div>
@@ -806,7 +802,7 @@
     <script src="Data_Lectura_Interpretativa_Lote.js"></script>
 
     <!-- Lógica de la aplicación -->
-    <script src="app.js?v=20261119d"></script>
+    <script src="app.js?v=20261229c"></script>
 
     <script>
         let loteInfoModal;
